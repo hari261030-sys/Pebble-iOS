@@ -1,0 +1,24 @@
+name: Build Pebble
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o Pebble-free-build.zip
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build unsigned app
+        working-directory: Pebble-iOS-DynamicIsland
+        run: |
+          xcodegen generate
+          xcodebuild -project Pebble.xcodeproj -target Pebble -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/out" build
+          mkdir Payload
+          cp -R out/Release-iphoneos/Pebble.app Payload/
+          zip -qr Pebble.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pebble-ipa
+          path: Pebble-iOS-DynamicIsland/Pebble.ipa
